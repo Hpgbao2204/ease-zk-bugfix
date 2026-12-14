@@ -1,0 +1,128 @@
+# All tunables of the study live in this file.
+# Every path is relative to the folder that holds this file (the Code folder).
+# Nothing is written outside that folder.
+
+[paths]
+data    = "data"      # zkbugs snapshot, bare clones of project repos, codebases
+work    = "work"      # builds, worktrees, temporary files, caches
+results = "results"   # CSV/JSON/Markdown outputs of each stage
+tools   = "tools"     # node, circom, cvc5 helpers (filled by scripts/setup.sh)
+
+[zkbugs]
+url    = "https://github.com/zksecurity/zkbugs"
+commit = "212cc500b7cf1a2221d3e42ff47baff453afd070"   # snapshot of 2026-09-30
+
+[select]
+dsls  = ["Circom"]   # add "Halo2", "Plonky3", ... once their rule sets are tuned
+limit = 0            # 0 = all selected bugs; e.g. 5 for a trial run
+ids   = []           # restrict to these zkbugs Ids (empty = no restriction)
+
+[run]
+jobs = 8             # parallel workers for clone/compile (Ryzen 7 7840HS: 8 cores, 16 threads)
+
+# ---------------------------------------------------------------- Stage 1
+[link]
+# Base of the fix diff. "parent": first parent of the fixing commit c_f
+# (the fix itself). "vuln": the vulnerable commit c_v as in Algorithm 1,
+# or merge-base(c_v, c_f) when c_v is not an ancestor of c_f.
+diff_base = "parent"
+fix_msg_regex = '(?i)\b(fix|fixes|fixed|bug|vuln|security|audit|constrain|soundness|overflow|range ?check|patch|issue|finding|cve)\w*'
+searchlog_min_score = 4
+searchlog_window_days = 730
+
+# ---------------------------------------------------------------- Stage 2
+[characterise]
+compile_r1cs = true          # Circom: compile both versions and compute Delta_C on R1CS
+tau_days     = 180           # follow-up window tau
+theta        = 0.8           # clone threshold (Jaccard of normalised constraint multisets)
+clone_min_constraints = 3    # ignore tiny templates when looking for clones
+generated_regex = '(^|/)(node_modules|build|target|dist|artifacts)/|\.(lock|wasm|r1cs|zkey|ptau|sym|wtns|bin|png|jpg|pdf)$|(package-lock\.json|yarn\.lock|Cargo\.lock|pnpm-lock\.yaml)$'
+test_regex = '(?i)(^|/)(test|tests|__tests__|spec|testdata|test_vectors)/|[._-](test|spec)\.[a-z]+$|_tests?\.rs$|(^|/)tests?_[^/]*$'
+negative_test_regex = '(?i)(should\s*(fail|throw|revert|reject|not)|expect\([^)]*\)\.to\.(be\.)?(rejected|throw)|rejects?\(|assert\.throws|toThrow|should_panic|is_err\(\)|assert!\(!|assert_ne!|Err\(|verify\(.*\)\s*==\s*false|not\.to\.|invalid|malicious|forge|fake|attack|exploit|bad[_ ]?(input|witness|proof))'
+compile_timeout_s = 900
+compile_mem_gb    = 16
+include_shim      = true    # retry a missing "node_modules/circomlib" include through a shim folder
+older_circom      = true    # retry syntax/version errors with tools/bin/circom-2.* releases
+
+# Hunk-side rules per DSL. Each changed statement in a circuit source file is
+# tested against "constraint" and "witness" regexes; "unit" finds the
+# enclosing template/function/chip. "witness_units" marks units whose whole
+# body is witness-only code (e.g. Circom functions).
+[rules.Circom]
+ext = [".circom"]
+constraint = ['===', '<==', '==>', '^\s*component\s', '=\s*[A-Z]\w*\s*\(']
+witness = ['<--', '-->', '\bassert\s*\(', '\blog\s*\(']
+unit = '^\s*(template|function)\s+(\w+)'
+witness_units = ["function"]
+
+[rules.Halo2]
+ext = [".rs"]
+constraint = ['create_gate', 'constrain_equal', 'constrain_constant', 'constrain_instance', 'copy_advice', 'enable_equality', '\blookup(_any)?\s*\(', 'query_(advice|fixed|selector|instance)', 'Constraints::', '\.enable\(', 'Expression::', 'complex_selector|\bselector\(']
+witness = ['assign_advice', 'assign_fixed', 'assign_cell', 'assign_region', 'Value::', '\.assign\(', 'witness']
+unit = '^\s*(?:pub(?:\([^)]*\))?\s+)?(fn)\s+(\w+)'
+witness_units = []
+
+[rules.Plonky3]
+ext = [".rs"]
+constraint = ['assert_(zero|one|eq|bool|zeros|ones)', '\.when(_transition|_first_row|_last_row)?\(', 'eval\(', 'builder\.']
+witness = ['generate_trace', 'RowMajorMatrix', 'trace\[', 'row\[', '\bfill_', 'populate']
+unit = '^\s*(?:pub(?:\([^)]*\))?\s+)?(fn)\s+(\w+)'
+witness_units = []
+
+[rules.default]   # Arkworks, Bellperson, gnark, Cairo, PIL, Risc0 (coarse)
+ext = [".rs", ".go", ".cairo", ".pil", ".zkasm"]
+constraint = ['enforce', 'Assert', 'assert_eq', 'constrain', 'create_gate', '===']
+witness = ['alloc', 'new_witness', 'new_input', 'hint', '%\{', 'witness']
+unit = '^\s*(?:pub(?:\([^)]*\))?\s+)?(fn|func|template)\s+(\w+)'
+witness_units = []
+
+# ---------------------------------------------------------------- Stage 3
+[prelabel]
+eta = 0.5                  # coverage threshold; below it the fix goes to open coding
+calibration_share = 0.3    # share coded by both coders for Cohen's kappa
+seed = 2027
+
+# A rule (dsl, pre, post, pattern) matches an edit (n-, n+) when pre matches
+# the deleted statement and post the inserted one. pre = "" means a pure
+# insertion, post = "" a pure deletion.
+rules = [
+  { dsl = "Circom", pre = '<--', post = '<==', pattern = "constrain-assign" },
+  { dsl = "Circom", pre = '-->', post = '==>', pattern = "constrain-assign" },
+  { dsl = "Circom", pre = "", post = '===', pattern = "add-constraint" },
+  { dsl = "Circom", pre = '<--', post = '===', pattern = "add-constraint" },
+  { dsl = "Circom", pre = "", post = '(Num2Bits|Num2Bits_strict|LessThan|LessEqThan|GreaterThan|GreaterEqThan|BigLessThan|RangeCheck|AliasCheck|CompConstant|IsZero|IsEqual)\s*\(', pattern = "add-range-check" },
+  { dsl = "Circom", pre = '=\s*[A-Z]\w*\s*\(', post = '=\s*[A-Z]\w*\s*\(', pattern = "strengthen-gadget" },
+  { dsl = "Circom", pre = '<--', post = '<--', pattern = "fix-witness" },
+  { dsl = "Circom", pre = '===', post = '===', pattern = "change-constraint" },
+  { dsl = "Circom", pre = '===', post = "", pattern = "relax-constraint" },
+  { dsl = "Halo2", pre = "", post = 'create_gate|Constraints::', pattern = "add-constraint" },
+  { dsl = "Halo2", pre = "", post = 'constrain_equal|copy_advice|constrain_instance|constrain_constant', pattern = "fix-copy-constraint" },
+  { dsl = "Halo2", pre = "", post = '\.enable\(|selector', pattern = "fix-selector" },
+  { dsl = "Halo2", pre = "", post = 'lookup|range_check|RangeCheck', pattern = "add-range-check" },
+  { dsl = "Halo2", pre = 'assign_advice', post = 'assign_advice', pattern = "fix-witness" },
+  { dsl = "Plonky3", pre = "", post = 'assert_(zero|one|eq|bool)', pattern = "add-constraint" },
+  { dsl = "Plonky3", pre = "", post = 'when(_transition|_first_row|_last_row)', pattern = "fix-selector" },
+]
+
+# ---------------------------------------------------------------- Stage 4
+[check]
+bound_bits      = 8        # B: base input width; inputs are restricted to [0, 2^B)
+bits_sweep      = [8, 16, 32, 64]   # a query decided by the solver is repeated for these widths
+timeout_s       = 120      # t: per SMT query
+mem_gb          = 12       # cap on virtual memory per query process
+jobs            = 4        # parallel fixes (each may hold two large circuits in memory)
+ff_solver       = ""       # cvc5 finite-field strategy ("" = cvc5 default)
+smt_max_constraints = 60000  # call the solver only up to this size; propagation has no limit
+prop_timeout_s  = 1800     # extra wall time for reading and propagating very large circuits
+fallback_ff_solver = ""   # optional second cvc5 finite-field strategy after a timeout, e.g. "split" (doubles worst-case time)
+local_max       = 40       # deepest changed component shapes checked one by one
+sweep           = true     # ask phi of every distinct component shape of both versions
+sweep_old       = true
+sweep_timeout_s = 20       # per shape in the sweep
+sweep_mem_gb    = 6
+sweep_max_constraints = 300000   # larger component shapes are left out of the sweep (the scopes above still check them)
+honest_random   = 120      # |U| random honest inputs per fix, split over honest_bits (plus the dataset's own input)
+honest_bits     = [8, 32, 64]
+honest_probe    = 12       # stop after this many inputs if neither version accepts any of them
+seed            = 1
+witness_timeout_s = 300

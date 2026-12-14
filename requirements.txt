@@ -1,0 +1,4 @@
+cvc5-gpl==1.5.0
+numpy==2.5.5
+scipy==1.18.1
+lifelines==0.30.3

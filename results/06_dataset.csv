@@ -1,0 +1,11 @@
+dsl,bugs,with_fix_commit,linked,characterised
+Circom,70,50,48,48
+Halo2,35,32,0,0
+Cairo,8,8,0,0
+Plonky3,8,8,0,0
+Bellperson,7,5,0,0
+Arkworks,5,5,0,0
+PIL,3,3,0,0
+Risc0,3,3,0,0
+gnark,1,1,0,0
+Total,140,115,48,48

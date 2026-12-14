@@ -1,0 +1,15 @@
+group,measure,n,median,q1,q3
+Circom,n_files,48,1.0,1.0,7.25
+Circom,n_hunks,48,4.5,1.75,19.0
+Circom,churn,48,24.5,8.25,142.0
+Circom,dC,48,20.5,0.0,269.75
+Circom,dW,48,0.0,0.0,1.0
+Circom,n_edits,48,8.0,1.0,34.0
+Circom,loc_entropy,48,0.0,-0.0,2.807
+All,n_files,48,1.0,1.0,7.25
+All,n_hunks,48,4.5,1.75,19.0
+All,churn,48,24.5,8.25,142.0
+All,dC,48,20.5,0.0,269.75
+All,dW,48,0.0,0.0,1.0
+All,n_edits,48,8.0,1.0,34.0
+All,loc_entropy,48,0.0,-0.0,2.807

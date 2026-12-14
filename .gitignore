@@ -9,8 +9,15 @@ venv/
 # Large or re-downloadable data
 data/raw/*
 !data/raw/.gitkeep
+data/zkbugs/
+data/repos/
 *.zip
 *.tar.gz
+
+# Local tools, caches and builds made by scripts/setup.sh and the pipeline
+tools/
+work/
+zk-check.txt
 
 # Editors / OS
 .vscode/
