@@ -1,104 +1,77 @@
 # ease-zk-bugfix
 
-Code and data for an empirical study of **how bugs in zero-knowledge (ZK) circuits get fixed**
-(target: EASE 2027, Research track).
+Replication package for an empirical study of how developers fix bugs in zero-knowledge (ZK)
+circuits. The pipeline links each bug of the [zkbugs](https://github.com/zksecurity/zkbugs)
+dataset to its fixing commit, characterises the fix (size, locality, R1CS delta, follow-up
+fixes, tests), and, for Circom, checks the fix with a bounded differential completeness check
+and a counterexample replay.
 
-## Questions
+## Contents
 
-- **RQ1** What changes do developers make to fix ZK circuit bugs?
-- **RQ2** How large and how localized are these fixes?
-- **RQ3** Are the fixes complete, or do they need follow-up fixes?
-- **RQ4** Do fixes come with tests that would catch the bug again?
+| Path | Content |
+|---|---|
+| `zkfix/` | the pipeline, one module per stage |
+| `config.toml` | every parameter of the study, including the pinned zkbugs commit |
+| `annotations/` | hand-made inputs: fix links set by hand, entry wrappers, report attacks |
+| `results/coding/` | manual review sheets (links, fix patterns, follow-up fixes) |
+| `results/final/` | the data reported in the paper (40 fixes) |
+| `results/` | raw output of the last full run, one CSV per stage |
+| `scripts/` | `setup.sh` (local tools), `check_env.sh`, `finalize_results.py` |
 
-## Data source
+## Data
 
-The study starts from [zkbugs](https://github.com/zksecurity/zkbugs) (MIT), a dataset of
-reproducible ZK vulnerabilities. Each bug has a `zkbugs_config.json` with the project URL,
-the vulnerable commit and the fix commit. The snapshot commit is pinned in `config.toml`.
+The inputs are not committed because they are public and take several gigabytes.
+`collect` downloads the zkbugs snapshot at the commit pinned in `config.toml`
+(`212cc50`, 2026-09-30) and clones each project repository into `data/repos/`.
 
-## Layout
+## Requirements
 
-```
-config.toml        every parameter of the study (tau, theta, eta, B, t, |U|, seeds)
-requirements.txt   pinned Python packages
-scripts/           setup.sh (local tools), check_env.sh (prints what the machine has)
-zkfix/             the pipeline, one module per stage
-data/
-  zkbugs/          zkbugs snapshot and Circom codebases (downloaded, not committed)
-  repos/           bare clones of the project repositories (downloaded, not committed)
-  raw/ processed/  reserved for hand-made inputs and cleaned tables
-results/           CSV/JSON output of each stage; review sheets in results/coding/;
-                   results/final/ is what the paper reports
-analysis/          notebooks and figures built from results/
-work/ tools/ .venv/   builds, caches, Node.js, circom, Python packages (not committed)
-```
-
-The paper itself (LaTeX) is kept outside this repository.
-
-## Setup (Linux or WSL, inside this folder)
+Linux or WSL 2, Python ≥ 3.11 with `venv`, git, curl and tar. `scripts/setup.sh` installs the
+rest into this folder: Python packages from `requirements.txt` into `.venv/`, Node.js and
+circom into `tools/` (`--build-circom` builds circom from source instead).
 
 ```
 bash scripts/setup.sh
+bash scripts/check_env.sh      # prints what the machine has
 ```
 
-It needs python3 (>= 3.11, with venv), git, curl and tar. Everything else is installed into
-this folder: Python packages in `.venv/`, Node.js and circom in `tools/`. If the circom
-release binary cannot be used, `bash scripts/setup.sh --build-circom` builds it from source
-with a Rust toolchain kept in `tools/rust/` (this route needs a C compiler on the system).
+## Reproduction
 
-## Stages
+The numbers in the paper can be read directly from `results/final/`. To rerun the study:
 
 ```
-.venv/bin/python -m zkfix collect        # 01_*: zkbugs snapshot, repo mirrors, fix linking
-.venv/bin/python -m zkfix characterise   # 02_*: hunks, size, locality, R1CS delta, clones, follow-ups
-.venv/bin/python -m zkfix patterns       # 03_*: rule pre-labels and the coding sheet
-.venv/bin/python -m zkfix reach          # 03_reach.csv: rebuild fixes whose builds are identical, focus pairs
-.venv/bin/python -m zkfix check          # 04_*: bounded completeness check of Circom fixes
-.venv/bin/python -m zkfix replay         # 04_replay.csv: confirmed counterexamples replayed on the fix
-.venv/bin/python -m zkfix label          # 04_labels.csv: outcome of Algorithm 3 per fix
-.venv/bin/python -m zkfix tests          # 05_*: tests shipped with fixes, optional bug-revealing runs
-.venv/bin/python -m zkfix analyze        # 06_*: tables and statistics
-.venv/bin/python scripts/finalize_results.py   # results/final/: stage outputs + manual review
+.venv/bin/python -m zkfix all --jobs 2
+.venv/bin/python scripts/finalize_results.py
 ```
 
-Options: `--limit N`, `--ids ID ...`, `--dsl Circom Halo2 ...`, `--jobs N`, `--force`
-(recompute cached per-bug results). Every stage keeps its per-bug work in `work/`, so a run
-can be stopped and restarted.
+`all` runs the stages below in order; each stage can also be run alone.
 
-## Manual steps
+| Stage | Output | Step |
+|---|---|---|
+| `collect` | `01_*` | zkbugs snapshot, repository mirrors, fix linking |
+| `characterise` | `02_*` | hunks, size, locality, R1CS delta, clones, follow-ups |
+| `patterns` | `03_prelabels.csv` | rule-based pattern pre-labels, coding sheet |
+| `reach` | `03_reach.csv` | builds that reach the patched code |
+| `check` | `04_completeness.csv` | bounded differential completeness check |
+| `context` | `04_context.csv` | context of non-deterministic components |
+| `replay` | `04_replay.csv` | confirmed counterexamples replayed on the fix |
+| `label` | `04_labels.csv` | final label per fix |
+| `export` | `04_queries.csv` | every solver query, for plots |
+| `tests` | `05_tests.csv` | tests shipped with the fix |
+| `analyze` | `06_*` | tables and statistics |
 
-- `results/coding/link_review.csv`: verdict on each linked commit (valid, wrong, swapped,
-  docs-only, uncertain) with a one-line reason; the paper covers every link that is not wrong.
-- `results/coding/coding.csv`: `patterns` (`;`-separated, primary first), `root_cause` and
-  `tangled` for each fix, with a note.
-- `results/coding/followups_confirmed.csv`: `confirmed` 1 or 0 for each follow-up candidate,
-  with a note. `scripts/finalize_results.py` copies these verdicts into `results/final/`.
-- `results/coding/br_commands.csv`: for fixes that ship tests, give the project's setup and
-  test command to measure bug-revealing tests, then run `tests` again.
+Options: `--ids ID ...`, `--limit N`, `--dsl ...`, `--jobs N`, `--force`. Per-fix work is
+cached in `work/`, so a stopped run resumes where it left off. On an AMD Ryzen 7 7840HS with
+32 GB RAM, `check` and `replay` take 22.8 hours in total; the largest circuits need up to
+about 24 GB of RAM, so we suggest `--jobs 1` or `--jobs 2`.
 
-## Hand-made inputs (annotations/)
+## Manual inputs
 
-- `annotations/entries/<slug>/`: an entry pair for a fix whose zkbugs entrypoint does not reach
-  the patched code (`entry.circom`, a caller compiled against both codebases, or `old.circom` and
-  `new.circom`, a copy with the fix applied), and `focus/` with a small wrapper around the patched
-  statement and its `input.json` for fixes where no input fits the whole circuit. Each folder has a
-  README.md that names the reached template and the commit.
-- `annotations/report_attacks.json`: per fix, what the audit report names as the attack (input
-  families, concrete inputs to reject, inputs on which the vulnerable version admits a wrong
-  output, renamed outputs, and "attack_if": the report's attack condition as a predicate on the
-  inputs, used by `check` to triage honest inputs that only the vulnerable version accepts).
-- `annotations/links.json`: fix commits set by hand where the zkbugs fix commit is not in the
-  project's public history and SearchLog picked a commit that fixes another finding; each entry
-  says what ties the commit to the finding. A run of `collect` or `characterise` with `--ids`
-  replaces only those rows of its results.
-
-## Other DSLs
-
-Collection, characterisation and pattern coding work for every DSL in zkbugs; the
-`[rules.<DSL>]` tables in `config.toml` hold the constraint and witness patterns. The
-completeness check is Circom only; another DSL needs a front end that produces an R1CS
-like `zkfix/circom.py`.
+`finalize_results.py` merges the stage outputs with three review sheets in `results/coding/`:
+`link_review.csv` (verdict on each fix link), `coding.csv` (fix patterns, root cause, tangled
+changes) and `followups_confirmed.csv` (verdict on each follow-up candidate). Each row
+carries a one-line rationale.
 
 ## License
 
-MIT, see `LICENSE`.
+MIT, see `LICENSE`. The zkbugs dataset is distributed under its own MIT license.
