@@ -79,8 +79,6 @@ witness_units = []
 # ---------------------------------------------------------------- Stage 3
 [prelabel]
 eta = 0.5                  # coverage threshold; below it the fix goes to open coding
-calibration_share = 0.3    # share coded by both coders for Cohen's kappa
-seed = 2027
 
 # A rule (dsl, pre, post, pattern) matches an edit (n-, n+) when pre matches
 # the deleted statement and post the inserted one. pre = "" means a pure
@@ -126,3 +124,37 @@ honest_bits     = [8, 32, 64]
 honest_probe    = 12       # stop after this many inputs if neither version accepts any of them
 seed            = 1
 witness_timeout_s = 300
+sweep_reuse     = true     # reuse work/check/<fix>/sweep-*.json from an earlier run
+cover           = true     # no scope of the chain decided -> largest decided ancestor of each changed component
+cover_max       = 40       # changed component shapes covered one by one
+cover_max_constraints = 300000
+# fixes whose solver queries ran out of memory or time in the previous run get a larger budget
+heavy_ids       = ["zksecurity_an_attacker_can_craft_a_fake_non_inclusion_proof", "succinctlabs/telepathy-contracts",
+                   "veridise-V-BIGINT-COD-001", "veridise-V-UNI-VUL-001", "koukyosyumei_under_constrained_date_encoder",
+                   "zksecurity_missing_boolean_constraints_in_the_m", "veridise-V-SUC-VUL-002"]
+heavy_timeout_s = 600
+heavy_mem_gb    = 24
+heavy_fallback_ff_solver = "split"
+
+[context]
+# lift every component that the sweep found non-deterministic in isolation
+# into its ancestors: masked (an ancestor is deterministic), exposed (the
+# largest ancestor with outputs is still non-deterministic) or undecided
+timeout_s       = 60
+mem_gb          = 8
+max_constraints = 300000   # ancestors up to this size (propagation has no limit)
+smt_cap         = 20000    # the solver is called only below this size
+jobs            = 4
+
+[replay]
+# exploit synthesis on the vulnerable version and replay on the fixed one
+timeout_s = 120              # forge query on the vulnerable circuit (inputs fixed)
+replay_timeout_s = 600       # forged statement on the fixed circuit
+mem_gb = 10                  # per solver call
+exists_max = 16              # replays of widened inputs per fix
+smt_max_constraints = 60000
+edge_max = 40                # out-of-range inputs per fix
+edge_max_large = 12          # ... for circuits above large_constraints
+large_constraints = 200000
+jobs = 2
+seed = 1

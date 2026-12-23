@@ -1,0 +1,6 @@
+{
+ "enabled": "1",
+ "zAccountUtxoOutCreateTime": "1700000000",
+ "kycSignedMessageTimestamp": "1690000000",
+ "zZoneKycExpiryTime": "31536000"
+}

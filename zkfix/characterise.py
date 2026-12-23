@@ -2,6 +2,7 @@
 size and locality (Eqs. churn, entropy, dc, dw, locus), find template clones
 (Eq. clone) and follow-up commits within tau."""
 import difflib
+import multiprocessing
 import math
 import re
 import time
@@ -357,6 +358,8 @@ def _work(item):
     cache = P("work", "fixes", f"{bug['slug']}.json")
     try:
         cached = read_json(cache) if not force else None
+        if cached and cached["fix"].get("c_f") != link["c_f"]:
+            cached = None          # the link changed since this cache was written
         fix = cached["fix"] if cached else characterise_bug(bug, link)
         cl = find_clones(bug, fix)
         fu = followups(bug, fix, cl)
@@ -376,7 +379,7 @@ def main(args):
     log(f"characterising {len(bugs)} linked fixes with {jobs(args)} workers")
     fixes, clones, fus, errors = [], [], [], []
     items = [(b, links[b["id"]], getattr(args, "force", False)) for b in bugs]
-    with ProcessPoolExecutor(jobs(args)) as ex:
+    with ProcessPoolExecutor(jobs(args), mp_context=multiprocessing.get_context("fork")) as ex:
         for fix, cl, fu, err in ex.map(_work, items):
             if err:
                 errors.append(err)
@@ -387,6 +390,14 @@ def main(args):
             fus += fu
             log(f"  {fix['id']}: locus={fix['locus']} dC={fix['dC']}({fix['dC_method']}) dW={fix['dW']} "
                 f"churn={fix['churn']} r1cs={fix['r1cs_status'][:60]}")
+    if getattr(args, "ids", None) and P("results", "02_fixes.csv").exists():
+        # a run on some ids replaces their rows and keeps the others
+        done = {f["id"] for f in fixes} | {b["id"] for b in bugs}
+        fixes = [r for r in read_csv(P("results", "02_fixes.csv")) if r["id"] not in done] + fixes
+        clones = [r for r in read_csv(P("results", "02_clones.csv")) if r["id"] not in done] + clones
+        fp = P("results", "02_followups.csv")
+        if fp.exists():
+            fus = [r for r in read_csv(fp) if r["id"] not in done] + fus
     write_csv(P("results", "02_fixes.csv"), fixes)
     write_csv(P("results", "02_clones.csv"), clones, ["id", "unit", "clone", "jaccard"])
     # Keep manual confirmations already entered in 02_followups.csv.

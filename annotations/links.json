@@ -1,0 +1,11 @@
+{
+ "_doc": "Fix commits set by hand. zkbugs names a fix commit that is not in the project's public history, and SearchLog picked a commit that fixes another finding. Each entry gives the commit and what ties it to the finding.",
+ "pantherfoundation/panther-core/veridise_kyt_signature_verification_fails_nonzero_hash": {
+  "c_f": "16e8c66e8af9f81609bcd38f2344f11558c46981",
+  "reason": "zkbugs fix ccb2a8b not public; 16e8c66e 'kyt sign verification for non zero signed message hash' edits TrustProvidersKyt lines 268-275 named by V-PAN-VUL-019"
+ },
+ "pantherfoundation/panther-core/veridise_zaccount_renewal_multiple_nullifiers_same_utxo": {
+  "c_f": "b86ea316aea6c4fdf63ccce1ba58298a85a6ed01",
+  "reason": "zkbugs fix 903edd3 not public; b86ea316 'z-account-renewal double-spend fix' adds the nullifier key check in ZAccountRenewalV1 step [7], lines 311-326 named by V-PAN-VUL-002"
+ }
+}

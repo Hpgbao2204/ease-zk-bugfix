@@ -17,6 +17,7 @@ data/repos/
 # Local tools, caches and builds made by scripts/setup.sh and the pipeline
 tools/
 work/
+tools/
 zk-check.txt
 
 # Editors / OS
@@ -35,3 +36,10 @@ Thumbs.db
 *.fdb_latexmk
 *.fls
 *.pdf
+
+# Pipeline inputs and caches (rebuilt by scripts/setup.sh and the stages)
+data/zkbugs/
+data/repos/
+work/
+tools/
+logs/

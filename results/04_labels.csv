@@ -1,0 +1,49 @@
+id,label,determinism,effectiveness,regression,K,K_eliminated,elim_by,check_label,scope
+0xbok/circom-bigint/veridise-V-BIGINT-COD-001,unconfirmed,deterministic,unconfirmed,none,0,0,,complete,components
+Arianee/arianee-sdk/veridise_creditnoteproofs_can_be_stolen,not compiled,n/a,unconfirmed,none,0,0,,unknown,
+Moonsong-Labs/zksync-social-login-circuit/openzeppelin_mismatched_base64url_decoding_may_break_completeness,unreached,undecided,unreached,none,0,0,,unknown,circuit
+Moonsong-Labs/zksync-social-login-circuit/openzeppelin_non_determinism_of_some_inputs,unconfirmed,deterministic,unconfirmed,none,0,0,,complete,circuit
+Unirep/Unirep/veridise-V-UNI-VUL-001,unconfirmed,undecided,unconfirmed,none,0,0,,unknown,circuit
+Unirep/Unirep/veridise-V-UNI-VUL-002,not compiled,n/a,unconfirmed,none,0,0,,unknown,
+aptos-labs/keyless-zk-proofs/koukyosyumei_unconstrained_base64_decoded_len,unreached,undecided,unreached,none,0,0,,unknown,circuit
+banyancomputer/hot-proofs-blake3-circom/koukyosyumei_checkdepth_comparator_overflow,complete,deterministic,effective,none,2,2,propagation,complete,circuit
+iden3/circomlib/Kobi-Gurkan-MiMC-Hash-Assigned-but-not-Constrained,not compiled,n/a,unconfirmed,none,0,0,,unknown,
+inference-labs-inc/subnet-2-circom/koukyosyumei_clamp_comparator_overflow,not compiled,n/a,unconfirmed,none,0,0,,unknown,
+inference-labs-inc/subnet-2-circom/koukyosyumei_subtract_unconstrained_multiplier,complete,deterministic,effective,none,1,1,determinism,complete,circuit
+pantherfoundation/panther-core/veridise_babyjubjub_suborder_constraints_not_applied_correctly,ineffective,deterministic,ineffective,none,2,1,propagation,complete,circuit
+pantherfoundation/panther-core/veridise_blacklist_states_not_representable_in_field,complete,deterministic,effective,none,2,2,propagation,complete,components
+pantherfoundation/panther-core/veridise_bypassing_internal_transfer_limits_via_swaps,unknown,no-outputs,effective,none,11,11,propagation,unknown,circuit
+pantherfoundation/panther-core/veridise_data_escrow_encrypted_message_wrong_input,unconfirmed,no-outputs,unconfirmed,none,0,0,,unknown,circuit
+pantherfoundation/panther-core/veridise_fortxreward_abstracted_away_in_reward_calc,unconfirmed,deterministic,unconfirmed,none,0,0,,complete,component
+pantherfoundation/panther-core/veridise_kyt_signature_verification_fails_nonzero_hash,unconfirmed,deterministic,unconfirmed,none,0,0,,complete,components
+pantherfoundation/panther-core/veridise_nullifier_verification_can_be_disabled,unknown,no-outputs,effective,none,1,1,propagation,unknown,circuit
+pantherfoundation/panther-core/veridise_unsafe_num2bits_254_blacklist_leaf,complete,deterministic,effective,none,2,2,propagation,complete,components
+pantherfoundation/panther-core/veridise_zaccount_renewal_kyc_expiry_not_validated,complete,deterministic,effective,none,5,5,propagation,complete,components
+pantherfoundation/panther-core/veridise_zaccount_renewal_multiple_nullifiers_same_utxo,unknown,no-outputs,effective,none,2,2,propagation,unknown,circuit
+pantherfoundation/panther-core/veridise_zone_id_inclusion_prover_bypass,complete,deterministic,effective,none,1,1,propagation,complete,components
+pantherfoundation/panther-core/veridise_zone_limits_bypass_zswapv1,not compiled,n/a,unconfirmed,none,0,0,,unknown,
+privacy-scaling-explorations/maci/hashcloak_Data_are_not_fully_verified_during_state_update,not compiled,n/a,unconfirmed,none,0,0,,unknown,
+rarimo/passport-zk-circuits/koukyosyumei_under_constrained_date_encoder,complete,deterministic,effective,none,1,1,smt,complete,components
+selfxyz/self/zksecurity_an_attacker_can_craft_a_fake_non_inclusion_proof_for_a_given_key_due_to_an_aliasing_bug_in_the_smt_verifier,unconfirmed,undecided,unconfirmed,none,0,0,,unknown,circuit
+selfxyz/self/zksecurity_forbidden_country_check_bypass_via_packed_byte_overflow,complete,deterministic,effective,none,7,7,propagation,complete,circuit
+selfxyz/self/zksecurity_missing_boolean_constraints_in_the_merkle_tree_path_leads_to_an_attacker_being_able_to_craft_a_fake_merkle_proof_for_an_arbitrary_leaf,unknown,undecided,effective,none,7,7,propagation,unknown,circuit
+selfxyz/self/zksecurity_missing_byte_range_checks_allows_packed_data_pollution,complete,deterministic,effective,none,2,2,propagation,complete,component
+selfxyz/self/zksecurity_the_registration_and_disclosure_circuits_lack_range_checks_for_the_input_indices,complete,deterministic,effective,none,3,3,propagation,complete,circuit
+semaphore-protocol/semaphore/veridise-V-SEM-VUL-001,unreached,deterministic,unreached,none,0,0,,complete,circuit
+siv-org/verifiable-private-overrides/koukyosyumei_emitifinrange_lessthan_overflow,over,deterministic,unconfirmed,over,0,0,,over,circuit
+siv-org/verifiable-private-overrides/koukyosyumei_extractstringfrompoint_shiftedfirstbyte_unconstrained,unconfirmed,deterministic,unconfirmed,none,0,0,,complete,circuit
+succinctlabs/telepathy-circuits/trailofbits-succinct-1,unreached,no-outputs,unreached,none,0,0,,unknown,circuit
+succinctlabs/telepathy-circuits/trailofbits-succinct-2,unreached,undecided,unreached,none,0,0,,unknown,circuit
+succinctlabs/telepathy-circuits/veridise-V-SUC-VUL-001,not compiled,n/a,unconfirmed,none,0,0,,unknown,
+succinctlabs/telepathy-circuits/veridise-V-SUC-VUL-002-simplified,complete,deterministic,effective,none,1,1,propagation,complete,components
+succinctlabs/telepathy-circuits/veridise-V-SUC-VUL-003,not compiled,n/a,unconfirmed,none,0,0,,unknown,
+succinctlabs/telepathy-contracts,unconfirmed,n/a,unconfirmed,none,0,0,,,
+tangle-network/protocol-solidity/veridise_incorrect_initialization_in_membership_circuits,unknown,no-outputs,effective,none,1,1,propagation,unknown,circuit
+worm-privacy/proof-of-burn/koukyosyumei_spend_missing_range_check,complete,deterministic,effective,none,2,2,propagation,complete,circuit
+zkemail/ether-email-auth/matterlabs_emailauth_fails_with_overlapping_invitation_code_regex,unconfirmed,deterministic,unconfirmed,none,0,0,,complete,components
+zkemail/zk-email-verify/matterlabs_underconstrained_fpmul_circuit,unconfirmed,n/a,unconfirmed,none,0,0,,,
+zkemail/zk-email-verify/zksecurity_sha256_templates_return_zero_on_arbitrary_inputs,complete,deterministic,effective,none,1,1,propagation,complete,circuit
+zkemail/zk-regex/matterlabs_email_spoofing_via_manipulated_from_header,unconfirmed,deterministic,unconfirmed,none,0,0,,complete,components
+zkemail/zk-regex/matterlabs_fromaddrregex_allows_email_address_spoofing,unconfirmed,deterministic,unconfirmed,none,0,0,,complete,components
+zkopru-network/zkopru/leastauthority-previously-correct-ownership-proof-disabled-via-code-changes,not compiled,n/a,unconfirmed,none,0,0,,unknown,
+zkopru-network/zkopru/leastauthority_Circuit_Does_Not_Check_the_ERC-20_Sum_Correctly_,complete,deterministic,effective,none,1,1,smt,complete,components

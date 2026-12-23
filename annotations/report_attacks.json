@@ -1,0 +1,249 @@
+{
+ "_doc": "Per fix, what its audit report names as the attack. families: input families (signal or array, [] for indices) whose out-of-range values the report names as the attack vector; an element of E (accepted by the vulnerable version, rejected by the fixed one) on such a family is a counterexample confirmed by the report. reject: concrete attack inputs that the report says must be rejected, applied on top of the shipped input x0; a value may be an integer or p-k. intended: families outside the report whose narrowing was inspected and is the documented domain of the fixed template; their elements of E are not counted as regressions. Keys are suffixes of zkbugs ids. forge_at: report inputs (applied on top of x0) on which the vulnerable version admits an output other than the fixed version's honest one; such a statement is confirmed wrong. A key may name a whole array and a value \"=name\" copies another input. rename: outputs the fix renamed (old name: new name).",
+ "koukyosyumei_checkdepth_comparator_overflow": {
+  "families": [
+   "depth",
+   "leaf_depth"
+  ]
+ },
+ "veridise_babyjubjub_suborder_constraints_not_applied_correctly": {
+  "families": [
+   "in"
+  ],
+  "reject": [
+   {
+    "in": 2736030358979909402780800718157159386076813972158567259200215660948447373042
+   }
+  ]
+ },
+ "veridise_blacklist_states_not_representable_in_field": {
+  "families": [
+   "leaf"
+  ]
+ },
+ "veridise_unsafe_num2bits_254_blacklist_leaf": {
+  "families": [
+   "leaf"
+  ]
+ },
+ "veridise_zone_id_inclusion_prover_bypass": {
+  "families": [
+   "offset"
+  ],
+  "reject": [
+   {
+    "offset": 15
+   }
+  ],
+  "intended": [
+   "zoneIds"
+  ]
+ },
+ "koukyosyumei_spend_missing_range_check": {
+  "families": [
+   "withdrawnBalance",
+   "balance"
+  ],
+  "reject": [
+   {
+    "withdrawnBalance": 21888242871839275222246405745257275088548364400416034343698204186575808495579,
+    "balance": 0
+   }
+  ]
+ },
+ "zksecurity_the_registration_and_disclosure_circuits_lack_range_checks_for_the_input_indices": {
+  "families": [
+   "dsc_pubKey_offset",
+   "dsc_pubKey_actual_size"
+  ],
+  "reject": [
+   {
+    "dsc_pubKey_offset": "p-1"
+   }
+  ]
+ },
+ "koukyosyumei_emitifinrange_lessthan_overflow": {
+  "families": [
+   "index",
+   "range",
+   "pointAsBytes[]"
+  ]
+ },
+ "zksecurity_sha256_templates_return_zero_on_arbitrary_inputs": {
+  "families": [
+   "paddedInLength"
+  ],
+  "reject": [
+   {
+    "paddedInLength": 0
+   },
+   {
+    "paddedInLength": "p-1"
+   }
+  ]
+ },
+ "zksecurity_forbidden_country_check_bypass_via_packed_byte_overflow": {
+  "families": [
+   "forbidden_countries_list[]"
+  ]
+ },
+ "zksecurity_missing_boolean_constraints_in_the_merkle_tree_path_leads_to_an_attacker_being_able_to_craft_a_fake_merkle_proof_for_an_arbitrary_leaf": {
+  "families": [
+   "indices[]"
+  ]
+ },
+ "veridise_incorrect_initialization_in_membership_circuits": {
+  "families": [
+   "element"
+  ],
+  "reject": [
+   {
+    "element": 0
+   }
+  ],
+  "attack_if": [
+   {
+    "not_in": [
+     "element",
+     "set[]"
+    ]
+   }
+  ]
+ },
+ "veridise-V-UNI-VUL-001": {
+  "families": [
+   "in[]"
+  ]
+ },
+ "succinctlabs/telepathy-contracts": {
+  "rename": {
+   "out_bit": "outBit"
+  },
+  "forge_at": [
+   {
+    "pubkey2": "=pubkey1"
+   }
+  ],
+  "intended": [
+   "pubkey1[][]",
+   "pubkey2[][]"
+  ],
+  "note": "fixed G1Add uses EllipticCurveAdd, whose FpIsEqual checks in[i] < p: pubkey limbs are Fp elements in k registers by contract"
+ },
+ "veridise-V-SUC-VUL-002-simplified": {
+  "reject": [
+   {
+    "pubkey[0][0]": "35747322042231467",
+    "pubkey[0][1]": "36025922209447795",
+    "pubkey[0][2]": "1084959616957103",
+    "pubkey[0][3]": "7925923977987733",
+    "pubkey[0][4]": "16551456537884751",
+    "pubkey[0][5]": "23443114579904617",
+    "pubkey[0][6]": "1829881462546425"
+   }
+  ]
+ },
+ "zksecurity_missing_byte_range_checks_allows_packed_data_pollution": {
+  "families": [
+   "minimumAge"
+  ],
+  "reject": [
+   {
+    "minimumAge": "p-50"
+   }
+  ]
+ },
+ "leastauthority_Circuit_Does_Not_Check_the_ERC-20_Sum_Correctly_": {
+  "families": [
+   "new_note_token_addr[]"
+  ],
+  "reject": [
+   {
+    "new_note_token_addr[1]": "99",
+    "new_note_erc20[0]": "8",
+    "new_note_erc20[1]": "100"
+   }
+  ]
+ },
+ "veridise_zaccount_renewal_kyc_expiry_not_validated": {
+  "reject": [
+   {
+    "zAccountUtxoOutCreateTime": "1721536001"
+   }
+  ],
+  "families": [
+   "zAccountUtxoOutCreateTime"
+  ],
+  "intended": [
+   "kycSignedMessageTimestamp",
+   "zZoneKycExpiryTime"
+  ]
+ },
+ "veridise_nullifier_verification_can_be_disabled": {
+  "reject": [
+   {
+    "zAccountUtxoInSpendPrivKey": "0",
+    "zAccountUtxoInNullifier": "9999"
+   }
+  ]
+ },
+ "pantherfoundation/panther-core/veridise_bypassing_internal_transfer_limits_via_swaps": {
+  "note": "V-PAN-VUL-001: a swap out-UTXO sent to another zAccount escapes the internal transfer limit. The shipped direct input is that case (out key (3,4), sender key (1,2)); widened out keys are further non-owner swaps.",
+  "reject": [
+   {
+    "utxoOutRootSpendPubKey[0]": "3",
+    "utxoOutRootSpendPubKey[1]": "4"
+   }
+  ],
+  "families": [
+   "utxoOutRootSpendPubKey[]",
+   "zAccountUtxoInRootSpendPubKey[]"
+  ],
+  "attack_if": [
+   {
+    "ne": [
+     "utxoOutRootSpendPubKey[]",
+     "zAccountUtxoInRootSpendPubKey[]"
+    ]
+   }
+  ]
+ },
+ "pantherfoundation/panther-core/veridise_zaccount_renewal_multiple_nullifiers_same_utxo": {
+  "note": "V-PAN-VUL-002: the nullifier private key is not tied to the nullifier public key bound in the UTXO commitment, so a second key gives a second nullifier for the same UTXO (double spend).",
+  "reject": [
+   {
+    "zAccountUtxoInNullifierPrivKey": "7654321"
+   }
+  ],
+  "families": [
+   "zAccountUtxoInNullifierPrivKey"
+  ],
+  "intended": [
+   "zAccountUtxoInNullifierPubKey[]"
+  ]
+ },
+ "Moonsong-Labs/zksync-social-login-circuit/openzeppelin_non_determinism_of_some_inputs": {
+  "intended": [
+   "nonceLength"
+  ],
+  "note": "fixed ExtractNonce documents that nonceKeyStartIndex + nonceLength must lie in range (range c_v..c_f, commit 376a49e validates field lengths); nonceLength = p-1 is outside that domain"
+ },
+ "zkemail/ether-email-auth/matterlabs_emailauth_fails_with_overlapping_invitation_code_regex": {
+  "intended": [
+   "msg[]"
+  ],
+  "note": "fixed regex templates add in_range_checks: LessThan(8)(msg[i], 255) === 1, so msg is a byte array by contract"
+ },
+ "zkemail/zk-regex/matterlabs_email_spoofing_via_manipulated_from_header": {
+  "intended": [
+   "msg[]"
+  ],
+  "note": "fixed regex templates add in_range_checks: LessThan(8)(msg[i], 255) === 1 (commit 7754156), so msg is a byte array by contract"
+ },
+ "zkemail/zk-regex/matterlabs_fromaddrregex_allows_email_address_spoofing": {
+  "intended": [
+   "msg[]"
+  ],
+  "note": "fixed regex templates add in_range_checks: LessThan(8)(msg[i], 255) === 1 (commit 7754156), so msg is a byte array by contract"
+ }
+}

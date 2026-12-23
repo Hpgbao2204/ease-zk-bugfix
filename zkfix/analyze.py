@@ -162,7 +162,7 @@ def main(args):
     from .collect import load_bugs
     bugs, links, fixes = load_bugs(), _read("01_links.csv"), _read("02_fixes.csv")
     followups, tests, comp = _read("02_followups.csv"), _read("05_tests.csv"), _read("04_completeness.csv")
-    coder = _read("coding/coder_A.csv")
+    coder = _read("coding/coding.csv")
     write_csv(P("results", "06_dataset.csv"), dataset_table(bugs, links, fixes))
     write_csv(P("results", "06_size.csv"), size_table(fixes))
     write_csv(P("results", "06_locus.csv"), locus_table(fixes))
@@ -180,7 +180,7 @@ def main(args):
     summary["followups"] = survival(fixes, links, followups) if fixes else {}
     summary["br_vs_complete"] = br_vs_complete(tests, comp)
     pats = Counter(p.strip() for r in coder for p in r.get("patterns", "").split(";") if p.strip())
-    summary["patterns_coder_A"] = dict(pats.most_common())
+    summary["patterns"] = dict(pats.most_common())
     summary["clones"] = len(_read("02_clones.csv"))
     write_json(P("results", "06_summary.json"), summary)
     log(json.dumps({k: summary[k] for k in ("n_fixes", "tests", "completeness", "followups")}, default=str))

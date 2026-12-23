@@ -7,7 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .common import P, cfg, git, log, read_json, run, selected, slug, write_csv, write_json, jobs
+from .common import P, ROOT, cfg, git, log, read_csv, read_json, run, selected, slug, write_csv, write_json, jobs
 
 DSL_NAMES = {"circom": "Circom", "halo2": "Halo2", "plonky3": "Plonky3", "cairo": "Cairo",
              "bellperson": "Bellperson", "arkworks": "Arkworks", "risc0": "Risc0",
@@ -158,6 +158,16 @@ def search_log(d, bug):
 
 
 # ------------------------------------------------------------------ main
+def manual_links():
+    """annotations/links.json: fix commits set by hand where the zkbugs commit
+    is missing from the public history and SearchLog picked a wrong commit.
+    Each entry names the commit and why (message, file and lines it touches)."""
+    p = Path(ROOT) / "annotations" / "links.json"
+    if not p.exists():
+        return {}
+    return {k: v for k, v in json.loads(p.read_text()).items() if not k.startswith("_")}
+
+
 def link(bug):
     d = mirror_path(bug["repo"])
     row = {k: bug[k] for k in ("id", "slug", "dsl", "repo", "c_v", "c_f")}
@@ -189,7 +199,12 @@ def link(bug):
         else:
             row["note"] = f"{len(cfs)} fix commits on different branches; latest used"
     cf = cfs[-1] if cfs else ""
-    if cf:
+    manual = manual_links().get(bug["id"])
+    if manual and rev(d, manual["c_f"]):
+        cf, first_fix = rev(d, manual["c_f"]), ""
+        row["link_method"] = "manual"
+        row["note"] = "manual: " + manual.get("reason", "")[:120]
+    elif cf:
         row["link_method"] = "config"
     else:
         cand, score = search_log(d, bug)
@@ -246,11 +261,17 @@ def main(args):
         links = list(ex.map(link, sel))
     for l in links:
         # SearchLog links and fixes that do not descend from c_v are checked by hand.
-        l["needs_review"] = int(l["status"] == "linked" and
+        # Manual links (annotations/links.json) were checked when they were written.
+        l["needs_review"] = int(l["status"] == "linked" and l["link_method"] != "manual" and
                                 (l["link_method"] == "searchlog" or str(l["cv_is_ancestor"]) == "0"))
+    if getattr(args, "ids", None) and P("results", "01_links.csv").exists():
+        # a run on some ids replaces their rows and keeps the others
+        new = {l["id"]: l for l in links}
+        old = read_csv(P("results", "01_links.csv"))
+        links = [new.pop(r["id"], r) for r in old] + list(new.values())
     write_csv(P("results", "01_links.csv"), links)
     write_json(P("results", "01_meta.json"), {"zkbugs_commit": head, "selected": len(sel),
                                                "repos": len(repos), "seconds": round(time.time() - t0, 1)})
     n = sum(1 for l in links if l["status"] == "linked")
     log(f"linked {n}/{len(links)} in {time.time() - t0:.0f}s, "
-        f"{sum(l['needs_review'] for l in links)} to review by hand -> results/01_links.csv")
+        f"{sum(int(l['needs_review'] or 0) for l in links)} to review by hand -> results/01_links.csv")

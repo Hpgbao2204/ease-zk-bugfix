@@ -3,12 +3,7 @@ Unirep/Unirep/veridise-V-UNI-VUL-002,packages/circuits/circuits/bigComparators.c
 Unirep/Unirep/veridise-V-UNI-VUL-002,packages/circuits/circuits/bigComparators.circom::replFieldEqual,packages/circuits/circuits/bigComparators.circom::LowerLessThan,1.0
 inference-labs-inc/subnet-2-circom/koukyosyumei_clamp_comparator_overflow,src/responseTimeMetric.circom::ScoringFunction,src/incentiveMetric.circom::ScoringFunction,0.963
 inference-labs-inc/subnet-2-circom/koukyosyumei_subtract_unconstrained_multiplier,src/responseTimeMetric.circom::ScoringFunction,src/incentiveMetric.circom::ScoringFunction,0.963
-pantherfoundation/panther-core/veridise_kyt_signature_verification_fails_nonzero_hash,circuits/circuits/zAccountRegistrationV1Top.circom::ZAccountRegistrationV1Top,circuits/circuits/ammV1Top.circom::AmmV1Top,0.9435
-pantherfoundation/panther-core/veridise_kyt_signature_verification_fails_nonzero_hash,circuits/circuits/zAccountRegistrationV1Top.circom::ZAccountRegistrationV1Top,circuits/circuits/zAccountRenewalV1Top.circom::ZAccountRenewalV1Top,0.9259
-pantherfoundation/panther-core/veridise_kyt_signature_verification_fails_nonzero_hash,circuits/circuits/zAccountRenewalV1Top.circom::ZAccountRenewalV1Top,circuits/circuits/ammV1Top.circom::AmmV1Top,0.8942
-pantherfoundation/panther-core/veridise_kyt_signature_verification_fails_nonzero_hash,circuits/circuits/zAccountRenewalV1Top.circom::ZAccountRenewalV1Top,circuits/circuits/zAccountRegistrationV1Top.circom::ZAccountRegistrationV1Top,0.9259
 pantherfoundation/panther-core/veridise_zaccount_renewal_kyc_expiry_not_validated,circuits/circuits/zAccountRenewalV1.circom::ZAccountRenewalV1,circuits/circuits/ammV1.circom::AmmV1,0.819
-pantherfoundation/panther-core/veridise_zaccount_renewal_multiple_nullifiers_same_utxo,circuits/circuits/zAccountRenewalV1.circom::ZAccountRenewalV1,circuits/circuits/ammV1.circom::AmmV1,0.819
 selfxyz/self/zksecurity_forbidden_country_check_bypass_via_packed_byte_overflow,circuits/circuits/utils/passport/disclose/disclose.circom::DISCLOSE,circuits/circuits/utils/passport/disclose/disclose_id.circom::DISCLOSE_ID,0.913
 selfxyz/self/zksecurity_forbidden_country_check_bypass_via_packed_byte_overflow,circuits/circuits/utils/passport/disclose/disclose_id.circom::DISCLOSE_ID,circuits/circuits/utils/passport/disclose/disclose.circom::DISCLOSE,0.913
 selfxyz/self/zksecurity_the_registration_and_disclosure_circuits_lack_range_checks_for_the_input_indices,circuits/circuits/register/register.circom::REGISTER,circuits/circuits/register_id/register_id.circom::REGISTER_ID,1.0
@@ -21,3 +16,4 @@ succinctlabs/telepathy-circuits/veridise-V-SUC-VUL-003,circuits/pairing/bigint.c
 succinctlabs/telepathy-circuits/veridise-V-SUC-VUL-003,circuits/pairing/bigint.circom::BigMult,circuits/pairing/fp.circom::FpMultiply,0.8
 tangle-network/protocol-solidity/veridise_incorrect_initialization_in_membership_circuits,circuits/vanchor/transaction.circom::Transaction,circuits/vanchor/transactionForest.circom::TransactionForest,0.8824
 tangle-network/protocol-solidity/veridise_incorrect_initialization_in_membership_circuits,circuits/vanchor/transactionForest.circom::TransactionForest,circuits/vanchor/transaction.circom::Transaction,0.8824
+pantherfoundation/panther-core/veridise_zaccount_renewal_multiple_nullifiers_same_utxo,circuits/circuits/zAccountRenewalV1.circom::ZAccountRenewalV1,circuits/circuits/ammV1.circom::AmmV1,0.8303

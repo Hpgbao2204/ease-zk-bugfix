@@ -1,6 +1,5 @@
-"""Stage 3: rule-based pre-labelling of fix patterns (Algorithm 2), coding
-sheets for two coders, and Cohen's kappa (Eq. kappa)."""
-import random
+"""Stage 3: rule-based pre-labelling of fix patterns (Algorithm 2) and the
+coding sheet results/coding/coding.csv."""
 import re
 from collections import Counter
 from pathlib import Path
@@ -8,7 +7,7 @@ from pathlib import Path
 from .common import P, cfg, log, read_csv, read_json, write_csv
 
 SHEET_FIELDS = ["id", "dsl", "repo", "commit_url", "zkbugs_root_cause", "vulnerability", "locus",
-                "prelabels", "coverage", "queue", "calibration",
+                "prelabels", "coverage", "queue",
                 "patterns", "root_cause", "tangled", "notes"]
 
 
@@ -49,62 +48,16 @@ def main(args):
                      "locus": f["locus"], "prelabels": labels, "coverage": cov, "queue": queue,
                      "edits": n, "hits": ";".join(f"{k}:{v}" for k, v in sorted(hit.items()))})
     write_csv(P("results", "03_prelabels.csv"), rows)
-    # Calibration sample (seeded) and coding sheets. Existing sheets are never
-    # overwritten: new fixes are appended, coded rows are kept as they are.
-    rnd = random.Random(pc["seed"])
-    ids = sorted(r["id"] for r in rows)
-    k = round(len(ids) * pc["calibration_share"])
-    calib = set(rnd.sample(ids, k)) if ids else set()
-    for coder in ("A", "B"):
-        path = P("results", "coding", f"coder_{coder}.csv")
-        existing = {r["id"]: r for r in read_csv(path)} if path.exists() else {}
-        out = []
-        for r in rows:
-            if r["id"] in existing:
-                out.append(existing[r["id"]])
-                continue
-            if coder == "B" and r["id"] not in calib:
-                continue        # coder B codes the calibration sample only
-            out.append({**r, "calibration": int(r["id"] in calib), "patterns": "", "root_cause": "",
-                        "tangled": "", "notes": ""})
-        write_csv(path, out, SHEET_FIELDS)
+    # Coding sheet. An existing sheet is never overwritten: new fixes are
+    # appended, coded rows are kept as they are.
+    path = P("results", "coding", "coding.csv")
+    existing = {r["id"]: r for r in read_csv(path)} if path.exists() else {}
+    out = []
+    for r in rows:
+        if r["id"] in existing:
+            out.append(existing[r["id"]])
+            continue
+        out.append({**r, "patterns": "", "root_cause": "", "tangled": "", "notes": ""})
+    write_csv(path, out, SHEET_FIELDS)
     n_open = sum(r["queue"] == "open-coding" for r in rows)
-    log(f"{len(rows)} fixes pre-labelled, {n_open} routed to open coding, calibration sample {k}; "
-        f"coding sheets in results/coding/")
-
-
-# ------------------------------------------------------------------ kappa
-def cohen_kappa(a, b):
-    """Eq. kappa for two equally long lists of nominal labels."""
-    N = len(a)
-    if N == 0:
-        return float("nan")
-    po = sum(x == y for x, y in zip(a, b)) / N
-    ca, cb = Counter(a), Counter(b)
-    pe = sum(ca[k] / N * cb[k] / N for k in set(ca) | set(cb))
-    return (po - pe) / (1 - pe) if pe < 1 else 1.0
-
-
-def kappa_main(args):
-    A = {r["id"]: r for r in read_csv(P("results", "coding", "coder_A.csv"))}
-    B = {r["id"]: r for r in read_csv(P("results", "coding", "coder_B.csv"))}
-    both = [i for i in B if i in A and A[i]["patterns"].strip() and B[i]["patterns"].strip()]
-    if not both:
-        log("no calibration rows coded by both coders yet")
-        return
-    split = lambda s: sorted(x.strip() for x in re.split(r"[;,]", s) if x.strip())
-    prim_a = [split(A[i]["patterns"])[0] for i in both]
-    prim_b = [split(B[i]["patterns"])[0] for i in both]
-    root_a = [A[i]["root_cause"].strip() for i in both]
-    root_b = [B[i]["root_cause"].strip() for i in both]
-    pats = sorted({p for i in both for p in split(A[i]["patterns"]) + split(B[i]["patterns"])})
-    per = {}
-    for p in pats:
-        per[p] = cohen_kappa([p in split(A[i]["patterns"]) for i in both],
-                             [p in split(B[i]["patterns"]) for i in both])
-    rows = [{"measure": "primary pattern", "n": len(both), "kappa": round(cohen_kappa(prim_a, prim_b), 4)},
-            {"measure": "root cause", "n": len(both), "kappa": round(cohen_kappa(root_a, root_b), 4)}]
-    rows += [{"measure": f"pattern:{p}", "n": len(both), "kappa": round(v, 4)} for p, v in per.items()]
-    write_csv(P("results", "03_kappa.csv"), rows)
-    for r in rows[:2]:
-        log(f"kappa {r['measure']}: {r['kappa']} (n={r['n']})")
+    log(f"{len(rows)} fixes pre-labelled, {n_open} routed to open coding; coding sheet in {path}")

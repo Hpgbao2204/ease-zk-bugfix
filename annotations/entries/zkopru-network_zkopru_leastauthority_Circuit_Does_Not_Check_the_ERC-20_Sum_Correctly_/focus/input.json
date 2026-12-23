@@ -1,0 +1,18 @@
+{
+ "spending_note_token_addr": [
+  "7",
+  "7"
+ ],
+ "spending_note_erc20": [
+  "5",
+  "3"
+ ],
+ "new_note_token_addr": [
+  "7",
+  "7"
+ ],
+ "new_note_erc20": [
+  "4",
+  "4"
+ ]
+}

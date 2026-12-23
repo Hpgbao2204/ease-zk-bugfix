@@ -78,21 +78,31 @@ def ensure_codebases(bugs):
     return made
 
 
-def fixed_codebase(bug, link):
+def fixed_codebase(bug, link, base="c0"):
     """Sibling copy of the vulnerable codebase with the fix applied to the
-    Circom sources. Returns (path, method)."""
+    Circom sources. base="c0" applies the diff of the fixing commit itself;
+    base="c_v" applies the whole range c_v..c_f (all commits of the fixing
+    pull request), used when the fixing commit alone leaves the reached
+    circuit unchanged. Returns (path, method)."""
     root = zkbugs_dir()
     cb = root / bug["codebase"]
-    dst = cb.parent / f"{cb.name}__fixed_{bug['slug']}"
+    sfx = "" if base == "c0" else "_range"
+    dst = cb.parent / f"{cb.name}__fixed{sfx}_{bug['slug']}"
     stamp = dst / ".zkfix_method"
     relinked = P("work", "tmp", "zkbugs-deps", ".relinked")
     if stamp.exists() and (not relinked.exists() or stamp.stat().st_mtime >= relinked.stat().st_mtime):
-        return dst, stamp.read_text().strip()
+        st = stamp.read_text().split()
+        # the stamp records the fix commit it was built for; a copy built for another
+        # commit (the link changed) is rebuilt. Stamps from before this field are kept
+        # unless the link was set by hand (annotations/links.json).
+        made_for = st[1] if len(st) > 1 else None
+        if made_for == link["c_f"] or (made_for is None and link.get("link_method") != "manual"):
+            return dst, st[0] if st else ""
     if dst.exists():
         shutil.rmtree(dst)
     shutil.copytree(cb, dst, symlinks=True)
     m = mirror_path(bug["repo"])
-    diff = git(m, "diff", "--no-color", "--no-ext-diff", "--binary", link["c0"], link["c_f"],
+    diff = git(m, "diff", "--no-color", "--no-ext-diff", "--binary", link[base], link["c_f"],
                "--", "*.circom").stdout
     method = "none"
     if diff.strip():
@@ -103,7 +113,7 @@ def fixed_codebase(bug, link):
             method = "patch"
         else:
             # Overlay: take every changed .circom file as it is at c_f.
-            names = git(m, "diff", "--name-status", "--no-renames", link["c0"], link["c_f"],
+            names = git(m, "diff", "--name-status", "--no-renames", link[base], link["c_f"],
                         "--", "*.circom").stdout.splitlines()
             for line in names:
                 st, path = line.split("\t", 1)
@@ -117,7 +127,7 @@ def fixed_codebase(bug, link):
                 target.write_bytes(blob)
             method = "overlay"
         pf.unlink()
-    stamp.write_text(method)
+    stamp.write_text(f"{method} {link['c_f']}")
     return dst, method
 
 
@@ -159,14 +169,14 @@ def _circoms():
     return ["circom"] + [str(x) for x in extra]
 
 
-def compile_entry(bug, codebase, outdir):
+def compile_entry(bug, codebase, outdir, entry=None):
     """Compile the bug's direct entrypoint (zkbugs circuit.circom) against a
     codebase. On a missing include it retries with an include shim, and on a
     syntax/version error with older circom releases. Returns dict with paths
     or an error; "compiler" and "fallback" record what worked."""
     ccfg = cfg()["characterise"]
     bugdir = zkbugs_dir() / bug["path"]
-    entry = bugdir / (bug.get("direct_entrypoint") or "circuit.circom")
+    entry = Path(entry) if entry else bugdir / (bug.get("direct_entrypoint") or "circuit.circom")
     if not entry.exists():
         return {"ok": False, "error": "no direct entrypoint"}
     outdir = Path(outdir)
@@ -211,15 +221,25 @@ def compile_entry(bug, codebase, outdir):
     return {"ok": False, "error": first_err}
 
 
+# 3: the fixed side is recompiled from scratch (version 2 could reuse a stale R1CS)
+PAIR_VERSION = 3
+
+
 def build_pair(bug, link, force=False):
     """Compile vulnerable and fixed versions; cached in work/build/<slug>."""
     out = P("work", "build", bug["slug"])
     cache = out / "pair.json"
     if not force:
         c = read_json(cache)
-        if c:
+        # a build made for another fix commit (the link changed) is stale; for a
+        # hand-set link the build must also come from a fixed copy stamped with it
+        if c and c.get("c_f", "" if link.get("link_method") == "manual" else link.get("c_f")) == link.get("c_f") \
+                and (link.get("link_method") != "manual" or c.get("pair_version") == PAIR_VERSION):
             return c
-    res = {"old": None, "new": None, "patch_method": ""}
+    # compile_entry reuses a finished build in its output folder, so a rebuild
+    # must clear the fixed side: it may hold the R1CS of an earlier fix commit
+    shutil.rmtree(out / "new", ignore_errors=True)
+    res = {"old": None, "new": None, "patch_method": "", "c_f": link.get("c_f", ""), "pair_version": PAIR_VERSION}
     cb = zkbugs_dir() / bug["codebase"] if bug.get("codebase") else None
     if not cb or not cb.exists():
         res["error"] = "codebase missing"
@@ -460,14 +480,22 @@ def honest_inputs(bug, layout, n, bits, seed):
     U = []
     if base and set(base) >= set(names):
         U.append(("dataset", {k: base[k] for k in names}))
+    # width of a signal family (all elements of one input array): a zero in
+    # the example (e.g. padding bytes) takes the width of its siblings
+    import re
+    fam = lambda k: re.sub(r"\[\d+\]", "[]", k)
+    fw = {}
+    for k, v in base.items():
+        fw[fam(k)] = max(fw.get(fam(k), 0), v.bit_length())
     for i in range(n):
         a = {}
         for nm in names:
             ex = base.get(nm)
-            if ex is not None and ex in (0, 1):
+            w = max((ex or 0).bit_length(), fw.get(fam(nm), 0))
+            if ex is not None and w <= 1:
                 a[nm] = rnd.randint(0, 1)
             else:
-                width = min(bits, max(1, ex.bit_length())) if ex else bits
+                width = min(bits, max(1, w)) if ex is not None else bits
                 a[nm] = rnd.randrange(0, 1 << width)
         U.append((f"rand{i}", a))
     return U
